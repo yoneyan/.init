@@ -23,4 +23,31 @@ if ($current -notmatch '(?m)^\s*Include\s+config\.d/init\.conf\s*$') {
     [IO.File]::AppendAllText($sshConfig, "${separator}Match all`n    Include config.d/init.conf`n")
 }
 
+# Install packages, or upgrade them if they are already installed
+$packages = @(
+    'Microsoft.VisualStudioCode'
+    '7zip.7zip'
+    'AgileBits.1Password'
+)
+# winget returns these when the latest version is already installed
+$upToDateCodes = @(
+    -1978335189 # 0x8A15002B: no applicable update found
+    -1978335135 # 0x8A150061: package already installed
+)
+
+if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Write-Host 'Registering winget...'
+    Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe
+}
+
+$failed = @()
+foreach ($package in $packages) {
+    Write-Host "Installing $package..."
+    winget install --id $package -e --source winget --silent --accept-source-agreements --accept-package-agreements
+    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -notin $upToDateCodes) {
+        $failed += "$package (winget exit code: $LASTEXITCODE)"
+    }
+}
+if ($failed) { throw "Failed to install: $($failed -join ', ')" }
+
 Write-Host 'Windows setup finished.'
