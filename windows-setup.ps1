@@ -1,20 +1,22 @@
-echo "on Windows"
+# Windows setup. Normally started by install.ps1, but can be re-run on its own.
+# Keep this file ASCII only; Windows PowerShell 5.1 misreads UTF-8 without BOM.
 
-# Install winget package
-echo "installing winget package...."
-Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe
+$ErrorActionPreference = 'Stop'
 
-# Install git
-echo "installing git package...."
-winget install --id Git.Git -e --silent
+$configDir = Join-Path $PSScriptRoot 'config'
 
-# Clone init repo
-echo "Cloning repo..."
-cd ~
-& 'C:\Program Files\Git\cmd\git.exe' clone https://github.sakura.codes/nre/.init.git .init
-cd .init
+# Copy ssh config (keep a backup if the existing one differs)
+Write-Host 'Copying ssh config...'
+$sshDir = Join-Path $HOME '.ssh'
+$sshSource = Join-Path $configDir 'windows/ssh_config'
+$sshConfig = Join-Path $sshDir 'config'
 
-# Copy ssh
-echo "Copy ssh..."
-mkdir ~/.ssh -ErrorAction SilentlyContinue
-cp ~/config/windows/config ~/.ssh/config
+New-Item -ItemType Directory -Path $sshDir -Force | Out-Null
+if ((Test-Path $sshConfig) -and (Get-FileHash $sshConfig).Hash -ne (Get-FileHash $sshSource).Hash) {
+    $backup = "$sshConfig.$(Get-Date -Format 'yyyyMMddHHmmss').bak"
+    Copy-Item $sshConfig $backup
+    Write-Host "Existing config was backed up to $backup"
+}
+Copy-Item $sshSource $sshConfig -Force
+
+Write-Host 'Windows setup finished.'
