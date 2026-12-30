@@ -1,3 +1,5 @@
-Host *
-    IdentityAgent "\\.\pipe\openssh-ssh-agent"
-    ForwardAgent yes
+# Shared ssh settings for Windows, installed as ~/.ssh/config.d/init.conf
+#
+# IdentityAgent is not set: Windows OpenSSH (and 1Password) already use the
+# openssh-ssh-agent pipe by default.
+# Enable ForwardAgent only for trusted hosts in ~/.ssh/config, never for "Host *".
