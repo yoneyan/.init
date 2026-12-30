@@ -48,6 +48,30 @@ foreach ($package in $packages) {
         $failed += "$package (winget exit code: $LASTEXITCODE)"
     }
 }
+
+# Install Office (Microsoft 365 Apps for business, 64-bit). It updates itself once installed.
+function Get-OfficeInstall {
+    $c2r = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction SilentlyContinue
+    if ($c2r -and $c2r.ProductReleaseIds) { "$($c2r.ProductReleaseIds) ($($c2r.Platform))" }
+}
+$officeWanted = 'O365BusinessRetail.*\(x64\)'
+$office = "$(Get-OfficeInstall)"
+if ($office -match $officeWanted) {
+    Write-Host 'Office is already installed.'
+} elseif ($office) {
+    # Do not touch an Office of another edition or architecture
+    $failed += "Office (found $office; uninstall it and run this again)"
+} else {
+    Write-Host 'Installing Office... (large download, no progress is shown)'
+    # PowerShell older than 7.3 does not escape quotes passed to native commands
+    $quote = if ($PSVersionTable.PSVersion -ge [version]'7.3') { '"' } else { '\"' }
+    $officeXml = Join-Path $configDir 'windows\office.xml'
+    winget install --id Microsoft.Office -e --source winget --accept-source-agreements --accept-package-agreements --override "/configure $quote$officeXml$quote"
+    $code = $LASTEXITCODE
+    # Check the result itself, because the installer can fail without an error code
+    if ("$(Get-OfficeInstall)" -notmatch $officeWanted) { $failed += "Office (winget exit code: $code)" }
+}
+
 if ($failed) { throw "Failed to install: $($failed -join ', ')" }
 
 Write-Host 'Windows setup finished.'
