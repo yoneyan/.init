@@ -2,7 +2,9 @@
 <Configuration>
   <Add OfficeClientEdition="64" Channel="Current">
     <Product ID="O365BusinessRetail">
-      <Language ID="MatchOS" Fallback="en-us" />
+      <!-- The first language is the primary one -->
+      <Language ID="ja-jp" />
+      <Language ID="en-us" />
     </Product>
   </Add>
   <Updates Enabled="TRUE" />
