@@ -14,7 +14,24 @@
     $repoUrl = if ($env:INIT_REPO_URL) { $env:INIT_REPO_URL } else { 'https://github.com/yoneyan/.init.git' }
     $initDir = Join-Path $HOME '.init'
 
+    # Installers update PATH in the registry only, so an open shell has to reload it
+    function Update-SessionPath {
+        $env:Path = @(
+            $env:Path
+            [Environment]::GetEnvironmentVariable('Path', 'Machine')
+            [Environment]::GetEnvironmentVariable('Path', 'User')
+        ) -join ';'
+    }
+
+    # git reports progress on stderr, which PowerShell ISE turns into errors.
+    # Do not stop on those; callers check $LASTEXITCODE instead.
+    function Invoke-Git {
+        $ErrorActionPreference = 'Continue'
+        & git @args
+    }
+
     # Install git
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Update-SessionPath }
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
         if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
             Write-Host 'Registering winget...'
@@ -25,12 +42,7 @@
         winget install --id Git.Git -e --source winget --silent --accept-source-agreements --accept-package-agreements
         if ($LASTEXITCODE -ne 0) { throw "Failed to install git (winget exit code: $LASTEXITCODE)" }
 
-        # The installer updates PATH in the registry only, so reload it here
-        $env:Path = @(
-            $env:Path
-            [Environment]::GetEnvironmentVariable('Path', 'Machine')
-            [Environment]::GetEnvironmentVariable('Path', 'User')
-        ) -join ';'
+        Update-SessionPath
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
             throw 'git was installed but is not in PATH. Open a new PowerShell and run this again.'
         }
@@ -38,16 +50,16 @@
 
     # Clone or update the repo
     if (Test-Path $initDir) {
-        $origin = git -C $initDir config --get remote.origin.url
+        $origin = Invoke-Git -C $initDir config --get remote.origin.url
         if ($origin -ne $repoUrl) {
-            throw "$initDir already exists but its origin is '$origin' (expected '$repoUrl'). Move it away, or set `$env:INIT_REPO_URL to use that origin."
+            throw "$initDir already exists but its origin is '$origin' (expected '$repoUrl'). Move it away, or run: git -C `"$initDir`" remote set-url origin $repoUrl"
         }
         Write-Host "Updating $initDir..."
-        git -C $initDir pull --ff-only
+        Invoke-Git -C $initDir pull --ff-only
         if ($LASTEXITCODE -ne 0) { throw "Failed to update $initDir" }
     } else {
         Write-Host "Cloning $repoUrl..."
-        git clone $repoUrl $initDir
+        Invoke-Git clone $repoUrl $initDir
         if ($LASTEXITCODE -ne 0) { throw "Failed to clone $repoUrl" }
     }
 

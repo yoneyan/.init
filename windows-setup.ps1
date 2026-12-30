@@ -5,18 +5,22 @@ $ErrorActionPreference = 'Stop'
 
 $configDir = Join-Path $PSScriptRoot 'config'
 
-# Copy ssh config (keep a backup if the existing one differs)
+# Install ssh config as a separate file and include it from ~/.ssh/config,
+# so that machine specific settings in ~/.ssh/config are kept.
 Write-Host 'Copying ssh config...'
 $sshDir = Join-Path $HOME '.ssh'
-$sshSource = Join-Path $configDir 'windows/ssh_config'
 $sshConfig = Join-Path $sshDir 'config'
+$sshIncludeDir = Join-Path $sshDir 'config.d'
 
-New-Item -ItemType Directory -Path $sshDir -Force | Out-Null
-if ((Test-Path $sshConfig) -and (Get-FileHash $sshConfig).Hash -ne (Get-FileHash $sshSource).Hash) {
-    $backup = "$sshConfig.$(Get-Date -Format 'yyyyMMddHHmmss').bak"
-    Copy-Item $sshConfig $backup
-    Write-Host "Existing config was backed up to $backup"
+New-Item -ItemType Directory -Path $sshIncludeDir -Force | Out-Null
+Copy-Item (Join-Path $configDir 'windows/ssh_config') (Join-Path $sshIncludeDir 'init.conf') -Force
+
+$current = if (Test-Path $sshConfig) { Get-Content $sshConfig -Raw } else { '' }
+if ($current -notmatch '(?m)^\s*Include\s+config\.d/init\.conf\s*$') {
+    # ssh uses the first value it finds, so append to let existing settings win.
+    # "Match all" keeps the Include out of a preceding Host block.
+    $separator = if ($current) { "`n`n" } else { '' }
+    [IO.File]::AppendAllText($sshConfig, "${separator}Match all`n    Include config.d/init.conf`n")
 }
-Copy-Item $sshSource $sshConfig -Force
 
 Write-Host 'Windows setup finished.'
