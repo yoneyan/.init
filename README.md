@@ -13,6 +13,7 @@ gitのインストール、`~/.init`へのclone(既にある場合はpull)、`wi
 
 - ssh configの配置
 - wingetでのアプリのインストール(VS Code、7-Zip、1Password)
+- Microsoft 365 Apps for business(64bit)のインストール。別のOfficeが入っている場合は変更せずエラーを表示する
 
 別のリモートからcloneする場合は、先に`INIT_REPO_URL`を設定する。
 
