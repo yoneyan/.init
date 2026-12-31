@@ -29,6 +29,8 @@ $packages = @(
     '7zip.7zip'
     'AgileBits.1Password'
     'WinSCP.WinSCP'
+    'WinMerge.WinMerge'
+    'SlackTechnologies.Slack'
 )
 # winget returns these when the latest version is already installed
 $upToDateCodes = @(
