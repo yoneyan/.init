@@ -40,7 +40,8 @@
 
         Write-Host 'Installing git...'
         winget install --id Git.Git -e --source winget --silent --accept-source-agreements --accept-package-agreements
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install git (winget exit code: $LASTEXITCODE)" }
+        # -1978334967 (0x8A150109): installed, but a restart is required to finish
+        if ($LASTEXITCODE -notin 0, -1978334967) { throw "Failed to install git (winget exit code: $LASTEXITCODE)" }
 
         Update-SessionPath
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
