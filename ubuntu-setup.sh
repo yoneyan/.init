@@ -31,8 +31,8 @@ apt_install guake powertop tlp tlp-rdw
 
 ##Docker install
 command -v docker >/dev/null || try run_installer https://get.docker.com sh
+# takes effect after logging in again
 try sudo gpasswd -a "$USER" docker
-try sudo chmod 666 /var/run/docker.sock
 
 ##tmux
 try install_tpm

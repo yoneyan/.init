@@ -20,8 +20,9 @@ finish() {
     echo "Setup finished."
 }
 
+# Wait for the lock: a new Ubuntu often runs unattended-upgrades in the background
 apt_get() {
-    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y "$@"
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o DPkg::Lock::Timeout=600 "$@"
 }
 
 # Install packages one by one, so that a missing one does not block the others
@@ -41,7 +42,19 @@ copy_config() {
         cp "$2" "$backup" || return 1
         echo "Existing $2 was backed up to $backup"
     fi
+    # Replace a symlink itself, not the file it points to
+    if [ -L "$2" ]; then
+        rm "$2" || return 1
+    fi
     cp "$1" "$2"
+}
+
+# append_line LINE FILE: append a line, even if the file does not end with a newline
+append_line() {
+    if [ -s "$2" ] && [ -n "$(tail -c 1 "$2")" ]; then
+        echo >> "$2"
+    fi
+    printf '%s\n' "$1" >> "$2"
 }
 
 # install_gitconfig SIGN_PROGRAM [EXTRA]: EXTRA is appended to ~/.gitconfig (its last
@@ -72,6 +85,8 @@ install_zinit() {
     # ~/.zshrc of this repo already loads zinit, so the installer must not edit it
     NO_INPUT=1 NO_EDIT=1 NO_TUTORIAL=1 \
         run_installer https://raw.githubusercontent.com/zdharma-continuum/zinit/HEAD/scripts/install.sh
+    # The installer returns 0 even if it failed. This is the path ~/.zshrc loads.
+    [ -f "$HOME/.local/share/zinit/zinit.git/zinit.zsh" ]
 }
 
 install_vim_plug() {

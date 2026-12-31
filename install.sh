@@ -47,8 +47,9 @@ main() {
                 die "failed to install Homebrew"
         fi
     elif ! command -v git >/dev/null; then
+        # Wait for the lock: a new Ubuntu often runs unattended-upgrades in the background
         echo "Installing git..."
-        { sudo apt-get update && sudo apt-get install -y git; } || die "failed to install git"
+        { sudo apt-get -o DPkg::Lock::Timeout=600 update && sudo apt-get -o DPkg::Lock::Timeout=600 install -y git; } || die "failed to install git"
     fi
 
     # Clone or update the repo

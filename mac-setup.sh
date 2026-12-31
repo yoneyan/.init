@@ -18,7 +18,7 @@ fi
 BREW="$(find_brew)" || { echo "Error: Homebrew is not installed" >&2; exit 1; }
 eval "$("$BREW" shellenv)"
 if ! grep -qs 'brew shellenv' ~/.zprofile; then
-    echo "eval \"\$($BREW shellenv)\"" >> ~/.zprofile
+    try append_line "eval \"\$($BREW shellenv)\"" ~/.zprofile
 fi
 
 try brew update
