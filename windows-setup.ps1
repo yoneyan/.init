@@ -28,6 +28,7 @@ $packages = @(
     'Microsoft.VisualStudioCode'
     '7zip.7zip'
     'AgileBits.1Password'
+    'WinSCP.WinSCP'
 )
 # winget returns these when the latest version is already installed
 $upToDateCodes = @(
