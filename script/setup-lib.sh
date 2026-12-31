@@ -33,6 +33,11 @@ apt_install() {
     done
 }
 
+# Whether a package is installed. dpkg -s also succeeds for a removed one whose config is left
+deb_installed() {
+    [ "$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null)" = "install ok installed" ]
+}
+
 # copy_config SRC DEST: copy a file, keeping a backup if the existing one differs
 copy_config() {
     mkdir -p "$(dirname "$2")" || return 1

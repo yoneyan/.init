@@ -72,11 +72,39 @@ install_vscode_repo() {
         sudo tee /etc/apt/sources.list.d/vscode.list >/dev/null
 }
 # The code package sets up the repository by itself once it is installed
-if ! dpkg -s code >/dev/null 2>&1; then
+if ! deb_installed code; then
     try install_vscode_repo
     try apt_get update
     apt_install code
 fi
+
+# 1Password
+install_1password_repo() {
+    local key
+    key="$(mktemp)" || return 1
+    curl -fsSL https://downloads.1password.com/linux/keys/1password.asc | gpg --dearmor > "$key" || return 1
+    sudo install -D -m 644 "$key" /usr/share/keyrings/1password-archive-keyring.gpg || return 1
+    rm -f "$key"
+    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] https://downloads.1password.com/linux/debian/amd64 stable main" |
+        sudo tee /etc/apt/sources.list.d/1password.list >/dev/null
+}
+if ! deb_installed 1password; then
+    try install_1password_repo
+    try apt_get update
+    apt_install 1password
+fi
+
+# Chrome. The package sets up its own repository, so later updates come from apt
+install_chrome() {
+    local dir
+    dir="$(mktemp -d)" || return 1
+    # apt reads the file as the _apt user
+    chmod 755 "$dir"
+    curl -fsSL -o "$dir/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb &&
+        apt_get install "$dir/chrome.deb" || { rm -rf "$dir"; return 1; }
+    rm -rf "$dir"
+}
+deb_installed google-chrome-stable || try install_chrome
 
 # Docker buildx
 try sudo docker run --privileged --rm tonistiigi/binfmt --install all

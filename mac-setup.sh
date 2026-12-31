@@ -27,6 +27,10 @@ for package in go node git curl wget neovim tmux zplug pkg-config python3; do
     try brew install "$package"
 done
 
+# Apps. brew refuses to overwrite an app that was installed by hand, and both update themselves
+[ -d "/Applications/1Password.app" ] || try brew install --cask 1password
+[ -d "/Applications/Google Chrome.app" ] || try brew install --cask google-chrome
+
 #zsh
 try install_zinit
 

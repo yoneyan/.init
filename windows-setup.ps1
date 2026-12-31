@@ -28,6 +28,7 @@ $packages = @(
     'Microsoft.VisualStudioCode'
     '7zip.7zip'
     'AgileBits.1Password'
+    'Google.Chrome'
     'WinSCP.WinSCP'
     'WinMerge.WinMerge'
     'SlackTechnologies.Slack'
