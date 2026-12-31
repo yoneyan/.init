@@ -72,7 +72,7 @@ install_vscode_repo() {
         sudo tee /etc/apt/sources.list.d/vscode.list >/dev/null
 }
 # The code package sets up the repository by itself once it is installed
-if ! dpkg -s code >/dev/null 2>&1; then
+if ! deb_installed code; then
     try install_vscode_repo
     try apt_get update
     apt_install code
@@ -88,7 +88,7 @@ install_1password_repo() {
     echo "deb [arch=amd64 signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] https://downloads.1password.com/linux/debian/amd64 stable main" |
         sudo tee /etc/apt/sources.list.d/1password.list >/dev/null
 }
-if ! dpkg -s 1password >/dev/null 2>&1; then
+if ! deb_installed 1password; then
     try install_1password_repo
     try apt_get update
     apt_install 1password
@@ -104,7 +104,7 @@ install_chrome() {
         apt_get install "$dir/chrome.deb" || { rm -rf "$dir"; return 1; }
     rm -rf "$dir"
 }
-dpkg -s google-chrome-stable >/dev/null 2>&1 || try install_chrome
+deb_installed google-chrome-stable || try install_chrome
 
 # Docker buildx
 try sudo docker run --privileged --rm tonistiigi/binfmt --install all
