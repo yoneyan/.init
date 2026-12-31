@@ -1,93 +1,107 @@
 #!/bin/bash
-USER=$(whoami)
+# Ubuntu desktop setup. Normally started by install.sh, but can be re-run on its own.
+. "$(dirname "$0")/script/setup-lib.sh"
 
-yes | sudo apt update
-yes | sudo apt upgrade
+USER=$(whoami)
+ONEPASS_PROGRAM_PATH=/opt/1Password/op-ssh-sign
+
+try apt_get update
+try apt_get upgrade
 
 #Windows & Linux DualBoot
-sudo timedatectl set-local-rtc true
+try sudo timedatectl set-local-rtc true
 
 #Japanese Tool
-yes | sudo apt install ibus-mozc
+apt_install ibus-mozc
 #Programing Tool
-yes | sudo apt install npm golang python3-dev python3-pip libmysqlclient-dev libldap2-dev libsasl2-dev
-sudo npm install -g yarn
+apt_install npm golang python3-dev python3-pip libmysqlclient-dev libldap2-dev libsasl2-dev
+try sudo npm install -g yarn
 #Tool
-yes | sudo apt install zfsutils-linux curl baobab git zsh tmux thunderbird vlc filezilla gnome-calendar 
-yes | sudo apt install remmina remmina-plugin-rdp remmina-plugin-secret remmina-plugin-vnc remmina-plugin-exec
-yes | sudo add-apt-repository universe
-yes | sudo apt install libfuse2
-yes | sudo apt install guake powertop tlp tlp-rdw
+apt_install software-properties-common
+try sudo add-apt-repository -y universe
+apt_install zfsutils-linux curl wget gpg baobab git zsh tmux thunderbird vlc filezilla gnome-calendar
+apt_install remmina remmina-plugin-rdp remmina-plugin-secret remmina-plugin-vnc remmina-plugin-exec
+# renamed to libfuse2t64 in Ubuntu 24.04
+if apt-cache show libfuse2t64 >/dev/null 2>&1; then
+    apt_install libfuse2t64
+else
+    apt_install libfuse2
+fi
+apt_install guake powertop tlp tlp-rdw
 
 ##Docker install
-curl -fsSL https://get.docker.com -o get-docker.sh
-sh get-docker.sh
-sudo gpasswd -a $USER docker
-sudo chmod 666 /var/run/docker.sock
+command -v docker >/dev/null || try run_installer https://get.docker.com sh
+try sudo gpasswd -a "$USER" docker
+try sudo chmod 666 /var/run/docker.sock
 
 ##tmux
-git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+try install_tpm
 #zsh
-cp ~/.init/config/.zshrc ~/.zshrc
-bash -c "$(curl --fail --show-error --silent --location https://raw.githubusercontent.com/zdharma-continuum/zinit/HEAD/scripts/install.sh)"
+try install_zinit
 
-go get github.com/justjanne/powerline-go
+try go install github.com/justjanne/powerline-go@latest
 
 ##Neovim install
-yes | sudo apt install neovim
-
-sh -c 'curl -fLo "${XDG_DATA_HOME:-$HOME/.local/share}"/nvim/site/autoload/plug.vim --create-dirs \
-       https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
-
+apt_install neovim
+try install_vim_plug
 
 ##copy Config
-cp -r ~/.init/config/.tmux.conf ~/.tmux.conf
-cp ~/.init/config/.xprofile ~/.xprofile
-cp -r ~/.init/config/.zshrc ~/.zshrc
-mkdir ~/.config/nvim
-cp -r ~/.init/config/init.vim ~/.config/nvim/init.vim
-cp config/.gitconfig* ~/
+try copy_config "$CONFIG_DIR/.tmux.conf" ~/.tmux.conf
+try copy_config "$CONFIG_DIR/.xprofile" ~/.xprofile
+try copy_config "$CONFIG_DIR/ubuntu/.zshrc" ~/.zshrc
+try copy_config "$CONFIG_DIR/init.vim" ~/.config/nvim/init.vim
+try install_gitconfig "$ONEPASS_PROGRAM_PATH"
 
 # make folder(git)
-mkdir ~/github
-mkdir ~/homenoc
-mkdir ~/firstloop
+mkdir -p ~/github ~/homenoc ~/firstloop
 
 # tlp
-sudo tlp start
+try sudo tlp start
 
 # bash=>zsh
-chsh -s /bin/zsh
-
-# veracrypt
-sudo apt install veracrypt
+try use_zsh
 
 # vscode
-yes | sudo apt install software-properties-common apt-transport-https wget
-cd /tmp
-wget -q https://packages.microsoft.com/keys/microsoft.asc -O- | sudo apt-key add -
-sudo add-apt-repository "deb [arch=amd64] https://packages.microsoft.com/repos/vscode stable main"
-yes | sudo apt update
-yes | sudo apt install code
+install_vscode_repo() {
+    local key
+    key="$(mktemp)" || return 1
+    curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > "$key" || return 1
+    sudo install -D -m 644 "$key" /usr/share/keyrings/packages.microsoft.gpg || return 1
+    rm -f "$key"
+    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" |
+        sudo tee /etc/apt/sources.list.d/vscode.list >/dev/null
+}
+# The code package sets up the repository by itself once it is installed
+if ! dpkg -s code >/dev/null 2>&1; then
+    try install_vscode_repo
+    try apt_get update
+    apt_install code
+fi
 
 # Docker buildx
-docker run --privileged --rm tonistiigi/binfmt --install all
+try sudo docker run --privileged --rm tonistiigi/binfmt --install all
 
 # mariaDB
-yes | sudo apt -y install mariadb-server mariadb-backup
+apt_install mariadb-server mariadb-backup
 
 # VPN
-yes | sudo apt -y install network-manager-l2tp-gnome network-manager-openconnect-gnome network-manager-openvpn-gnome network-manager-pptp-gnome network-manager-ssh-gnome network-manager-strongswan network-manager-fortisslvpn-gnome
+apt_install network-manager-l2tp-gnome network-manager-openconnect-gnome network-manager-openvpn-gnome network-manager-pptp-gnome network-manager-ssh-gnome network-manager-strongswan network-manager-fortisslvpn-gnome
 
 # KVM
-yes | sudo apt install -y qemu-kvm libvirt-daemon libvirt-clients bridge-utils virt-manager
+apt_install qemu-kvm libvirt-daemon libvirt-clients bridge-utils virt-manager
 
 # inotify
-echo fs.inotify.max_user_watches=524288 | sudo tee -a /etc/sysctl.conf
-sudo sysctl -p
+echo fs.inotify.max_user_watches=524288 | sudo tee /etc/sysctl.d/60-inotify.conf >/dev/null
+try sudo sysctl -p /etc/sysctl.d/60-inotify.conf
 
 # Finish
-yes | sudo apt-get autoremove
+try apt_get autoremove
 
-# nap
-sudo snap install slack discord 
+# snap
+try sudo snap install slack
+try sudo snap install discord
+
+# veracrypt is not in the Ubuntu repositories
+command -v veracrypt >/dev/null || echo "VeraCrypt has to be installed by hand: https://veracrypt.io/"
+
+finish

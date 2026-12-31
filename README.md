@@ -20,3 +20,21 @@ gitのインストール、`~/.init`へのclone(既にある場合はpull)、`wi
 ```powershell
 $env:INIT_REPO_URL = "https://example.com/.init.git"
 ```
+
+### Mac / Ubuntu / WSL2
+ターミナルで以下を実行する。OSを判定して、`mac-setup.sh`、`ubuntu-setup.sh`、`wsl2-setup.sh`のいずれかを実行する。
+
+```shell
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/yoneyan/.init/master/install.sh)"
+```
+
+curlがない場合(Ubuntuの初期状態など)は以下を実行する。
+
+```shell
+bash -c "$(wget -qO- https://raw.githubusercontent.com/yoneyan/.init/master/install.sh)"
+```
+
+- rootではなく普段使うユーザーで実行する。途中でパスワードを聞かれることがある
+- 既存の設定ファイルと内容が違う場合は、`.bak`を付けてバックアップしてから置き換える
+- 一部の処理に失敗しても最後まで続け、失敗した処理を最後に表示する
+- 別のリモートからcloneする場合は、先に`export INIT_REPO_URL=...`を実行する

@@ -1,25 +1,41 @@
-#!/bin/zsh
+#!/bin/bash
+# macOS setup. Normally started by install.sh, but can be re-run on its own.
+. "$(dirname "$0")/script/setup-lib.sh"
 
 ONEPASS_PROGRAM_PATH=/Applications/1Password.app/Contents/MacOS/op-ssh-sign
 
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-brew update -y && brew upgrade -y
-brew install go npm git curl wget neovim tmux zplug pkg-config python3 git
+# Homebrew: /opt/homebrew on Apple silicon, /usr/local on Intel
+find_brew() {
+    local brew
+    for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        [ -x "$brew" ] && echo "$brew" && return
+    done
+    command -v brew
+}
+if ! find_brew >/dev/null; then
+    try run_installer https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh /bin/bash
+fi
+BREW="$(find_brew)" || { echo "Error: Homebrew is not installed" >&2; exit 1; }
+eval "$("$BREW" shellenv)"
+if ! grep -qs 'brew shellenv' ~/.zprofile; then
+    echo "eval \"\$($BREW shellenv)\"" >> ~/.zprofile
+fi
 
-git clone https://github.com/
+try brew update
+try brew upgrade
+for package in go node git curl wget neovim tmux zplug pkg-config python3; do
+    try brew install "$package"
+done
 
 #zsh
-sh -c "$(curl -fsSL https://git.io/zinit-install)"
+try install_zinit
 
 #neovim
-sh -c 'curl -fLo "${XDG_DATA_HOME:-$HOME/.local/share}"/nvim/site/autoload/plug.vim --create-dirs \
-       https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
-mkdir ~/.config/nvim
+try install_vim_plug
 
 # Config
-cp -r ~/.init/config/init.vim ~/.config/nvim/init.vim
-cp -r ~/.init/config/mac/.zshrc ~/.zshrc
-cp config/.gitconfig* ~/
+try copy_config "$CONFIG_DIR/init.vim" ~/.config/nvim/init.vim
+try copy_config "$CONFIG_DIR/mac/.zshrc" ~/.zshrc
+try install_gitconfig "$ONEPASS_PROGRAM_PATH"
 
-# overwrite gitconfig
-sed -i "" "s|{ONEPASS_PROGRAM_PATH}|${ONEPASS_PROGRAM_PATH}|g" ~/.gitconfig*
+finish
