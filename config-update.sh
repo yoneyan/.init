@@ -1,8 +1,9 @@
 #!/bin/bash
+# Copy only the config files of the Ubuntu setup
+. "$(dirname "$0")/script/setup-lib.sh"
 
-##copy Config
-cp ~/.init/config/.xprofile ~/.xprofile
-cp -r ~/.init/config/.zshrc ~/.zshrc
-mkdir ~/.config/nvim
-cp -r ~/.init/config/init.vim ~/.config/nvim/init.vim
+try copy_config "$CONFIG_DIR/.xprofile" ~/.xprofile
+try copy_config "$CONFIG_DIR/ubuntu/.zshrc" ~/.zshrc
+try copy_config "$CONFIG_DIR/init.vim" ~/.config/nvim/init.vim
 
+finish
