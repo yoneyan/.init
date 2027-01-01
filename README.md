@@ -12,11 +12,13 @@ gitのインストール、`~/.init`へのclone(既にある場合はpull)、`wi
 `windows-setup.ps1`では以下を行う。再実行すると最新版に更新される。
 
 - ssh configの配置
-- wingetでのアプリのインストール(VS Code、7-Zip、1Password、Chrome、WinSCP、WinMerge、Slack)
+- wingetでのアプリのインストール(VS Code、7-Zip、1Password、Chrome、WinSCP、WinMerge、Slack、OpenClaw)
 - Microsoft 365 Apps for business(64bit)のインストール。別のOfficeが入っている場合は変更せずエラーを表示する
 - WSL2へのUbuntu 26.04のインストール。既にある他のディストリビューションは変更しない
 
 WSLを初めて使うPCでは、Windowsの再起動後にもう一度実行するとUbuntuがインストールされる。その後`wsl -d Ubuntu-26.04`でユーザーを作成し、Ubuntuの中で下記のWSL2の手順を実行する。
+
+OpenClawはアプリ(OpenClaw Companion)のインストールまで行う。初期設定は、スタートメニューから起動して画面の案内に従う。
 
 別のリモートからcloneする場合は、先に`INIT_REPO_URL`を設定する。
 
