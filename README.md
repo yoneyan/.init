@@ -14,6 +14,9 @@ gitのインストール、`~/.init`へのclone(既にある場合はpull)、`wi
 - ssh configの配置
 - wingetでのアプリのインストール(VS Code、7-Zip、1Password、Chrome、WinSCP、WinMerge、Slack)
 - Microsoft 365 Apps for business(64bit)のインストール。別のOfficeが入っている場合は変更せずエラーを表示する
+- WSL2へのUbuntu 26.04のインストール。既にある他のディストリビューションは変更しない
+
+WSLを初めて使うPCでは、Windowsの再起動後にもう一度実行するとUbuntuがインストールされる。その後`wsl -d Ubuntu-26.04`でユーザーを作成し、Ubuntuの中で下記のWSL2の手順を実行する。
 
 別のリモートからcloneする場合は、先に`INIT_REPO_URL`を設定する。
 
@@ -34,6 +37,7 @@ curlがない場合(Ubuntuの初期状態など)は以下を実行する。
 bash -c "$(wget -qO- https://raw.githubusercontent.com/yoneyan/.init/master/install.sh)"
 ```
 
+- MacではLimaもインストールする。VMは作成しないので、使うときに`limactl start`を実行する
 - Mac・Ubuntuでは1PasswordとChromeもインストールする。WSL2ではWindows側のものを使う
 - rootではなく普段使うユーザーで実行する。途中でパスワードを聞かれることがある
 - 既存の設定ファイルと内容が違う場合は、`.bak`を付けてバックアップしてから置き換える

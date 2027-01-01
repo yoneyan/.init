@@ -114,7 +114,35 @@ if ($office.Complete) {
     if (-not (Get-OfficeInstall).Complete) { $failed += "Office (winget exit code: $code)" }
 }
 
+# Install Ubuntu on WSL2, next to any existing distribution
+$wslDistro = 'Ubuntu-26.04'
+function Test-WslDistro($name) {
+    [bool](Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction SilentlyContinue |
+        Where-Object { $_.GetValue('DistributionName') -eq $name })
+}
+$wslHint = ''
+if (Test-WslDistro $wslDistro) {
+    Write-Host "$wslDistro is already installed."
+} elseif (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
+    $failed += "$wslDistro (wsl.exe not found; update Windows and run this again)"
+} else {
+    Write-Host "Installing $wslDistro..."
+    wsl.exe --install -d $wslDistro --no-launch
+    $code = $LASTEXITCODE
+    if (Test-WslDistro $wslDistro) {
+        $wslHint = "Run 'wsl -d $wslDistro' to create the Linux user, then run install.sh in it (see README.md)."
+    } elseif ($code -in 0, 3010) {
+        # If WSL itself was just enabled, wsl.exe succeeds without installing the distribution
+        $rebootNeeded = $true
+        $wslHint = "$wslDistro is not installed yet. Run this setup again after restarting Windows."
+    } else {
+        # Do not update WSL here, because that stops the running distributions
+        $failed += "$wslDistro (wsl exit code: $code; if WSL is old, run 'wsl --update' and run this again)"
+    }
+}
+
 if ($rebootNeeded) { Write-Host 'Restart Windows to finish the installation.' }
+if ($wslHint) { Write-Host $wslHint }
 if ($failed) { throw "Failed to install: $($failed -join ', ')" }
 
 Write-Host 'Windows setup finished.'
