@@ -23,7 +23,7 @@ fi
 
 try brew update
 try brew upgrade
-for package in go node git curl wget neovim tmux zplug pkg-config python3; do
+for package in go node git curl wget neovim tmux zplug pkg-config python3 lima; do
     try brew install "$package"
 done
 
