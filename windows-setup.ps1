@@ -116,21 +116,42 @@ if ($office.Complete) {
 
 # Install Ubuntu on WSL2, next to any existing distribution
 $wslDistro = 'Ubuntu-26.04'
-function Test-WslDistro($name) {
-    [bool](Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction SilentlyContinue |
-        Where-Object { $_.GetValue('DistributionName') -eq $name })
+# Returns nothing if the distribution is not registered
+function Get-WslDistro($name) {
+    Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction SilentlyContinue |
+        Where-Object { $_.GetValue('DistributionName') -eq $name } |
+        ForEach-Object {
+            [pscustomobject]@{
+                Installed = $_.GetValue('State') -eq 1 # 3: installing, or interrupted while installing
+                Wsl2      = [bool]($_.GetValue('Flags') -band 8)
+            }
+        }
 }
+# 32-bit PowerShell sees wsl.exe only through Sysnative
+$wsl = @("$env:SystemRoot\Sysnative\wsl.exe", 'wsl.exe') |
+    Where-Object { Get-Command $_ -ErrorAction SilentlyContinue } | Select-Object -First 1
 $wslHint = ''
-if (Test-WslDistro $wslDistro) {
+$distro = Get-WslDistro $wslDistro
+if ($distro -and -not $distro.Installed) {
+    $failed += "$wslDistro (not completely installed; unless it is being installed right now, run 'wsl --unregister $wslDistro' and run this again)"
+} elseif ($distro) {
     Write-Host "$wslDistro is already installed."
-} elseif (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
+    if (-not $distro.Wsl2) { $wslHint = "$wslDistro runs on WSL1. To use WSL2, run 'wsl --set-version $wslDistro 2'." }
+} elseif (-not $wsl) {
     $failed += "$wslDistro (wsl.exe not found; update Windows and run this again)"
 } else {
     Write-Host "Installing $wslDistro..."
-    wsl.exe --install -d $wslDistro --no-launch
+    & $wsl --install -d $wslDistro --no-launch
     $code = $LASTEXITCODE
-    if (Test-WslDistro $wslDistro) {
+    $distro = Get-WslDistro $wslDistro
+    if ($distro -and $distro.Installed) {
         $wslHint = "Run 'wsl -d $wslDistro' to create the Linux user, then run install.sh in it (see README.md)."
+        if (-not $distro.Wsl2) {
+            # The default version of this PC is WSL1
+            & $wsl --set-version $wslDistro 2
+            $code = $LASTEXITCODE
+            if (-not (Get-WslDistro $wslDistro).Wsl2) { $failed += "$wslDistro (could not convert it to WSL2, wsl exit code: $code)" }
+        }
     } elseif ($code -in 0, 3010) {
         # If WSL itself was just enabled, wsl.exe succeeds without installing the distribution
         $rebootNeeded = $true
