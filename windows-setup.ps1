@@ -32,6 +32,7 @@ $packages = @(
     'WinSCP.WinSCP'
     'WinMerge.WinMerge'
     'SlackTechnologies.Slack'
+    'OpenClaw.OpenClawCompanion'
 )
 # winget returns these when the latest version is already installed
 $upToDateCodes = @(
